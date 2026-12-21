@@ -67,6 +67,15 @@ button,a{touch-action:manipulation}
 .caja button{min-height:46px;padding:10px 20px;border-radius:99px;border:1.5px solid #ffffff66;background:#0a1030cc;color:var(--nieve);font-weight:600;font-size:16px;cursor:pointer}
 .caja textarea{width:100%;border-radius:12px;border:1.5px solid #ffffff40;background:#0a1030;color:inherit;padding:10px 14px;font:400 17px/1.4 Fig,system-ui,sans-serif;resize:vertical}
 .caja ol{margin:0;padding-left:1.3em;color:#dfe6ff}.caja li+li{margin-top:4px}.caja .nota{font-size:14px;margin-top:-6px}.caja h3{margin:6px 0 4px;font-size:18px}
+#zImpB{border:1.5px solid #ffcf5a66;border-radius:16px;padding:14px 16px;display:grid;gap:10px;background:#0a103066}
+#zImpB h3{margin:0;color:#ffd766}#zImpB ol{font-size:15px}#zImpB a{color:#ffd766}
+#bCsv{border-color:#ffcf5a;color:#ffe9b8}
+#iLista{list-style:none;margin:0;padding:0;max-height:min(46vh,420px);overflow-y:auto;border-radius:12px;background:#0a1030}
+#iLista li{display:flex;align-items:center;gap:10px;margin:0;padding:6px 10px;border-top:1px solid #ffffff1c}#iLista li:first-child{border-top:0}
+#iLista input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none;accent-color:#f2a71b}
+#iLista input[type=text]{min-height:40px;padding:6px 10px;font-size:16px;flex:1;min-width:0}
+#iLista small{color:#b9c5ee;font-size:13px;white-space:nowrap}#iLista .ya{opacity:.45}
+#iBusca{min-height:44px}
 #lista{list-style:none;margin:0 0 14px;padding:0}#lista li{display:flex;gap:8px;align-items:center;margin:0;padding:9px 0;border-top:1px solid #ffffff26}
 #lista div{flex:1;display:grid}@media(max-width:520px){#lista li{flex-wrap:wrap}#lista div{flex:1 0 100%}#lista .q{margin-left:auto}}#lista strong{overflow-wrap:anywhere}#lista small{color:#b9c5ee;font-size:13px}#lista .ok strong{color:#9fe3b4}
 #lista a,#lista button{min-height:44px;padding:8px 14px;font-size:15px;border-radius:99px;display:inline-flex;align-items:center;font-weight:600;text-decoration:none}#lista a{background:#1f9d55;color:#fff}#lista .q{border:0;background:none;padding:8px;font-size:22px;color:#b9c5ee}
@@ -112,9 +121,24 @@ dialog::backdrop{background:#050818b8}
 <button id="son" aria-pressed="true" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/><path class="off" d="M17 9.5l5 5m0-5l-5 5"/></svg></button>
 <dialog id="dlg" aria-labelledby="dt"><div class="caja">
   <h2 class="pincel" id="dt">Taller de envíos</h2>
-  <ol><li>Pega los nombres, uno por línea, o trae los que usaste en Navidad.</li><li>Pulsa «Añadir a la lista».</li><li>Pulsa «WhatsApp» en cada persona: se abre con el mensaje escrito y solo eliges el contacto.</li></ol>
-  <label>Nombres <textarea id="nLista" rows="5" placeholder="Marta&#10;Francisco y Pilar&#10;Equipo de Marketing"></textarea></label>
+  <ol><li>Pega los nombres, uno por línea, o trae los que usaste en Navidad.</li><li>Pulsa «Añadir a la lista».</li><li>Pulsa «WhatsApp» en cada persona. Si tiene número, se abre su chat con el mensaje escrito y solo pulsas enviar. Si no, eliges tú el contacto.</li></ol>
+  <label>Nombres <textarea id="nLista" rows="5" placeholder="Marta&#10;Francisco y Pilar&#10;Pepe 612 345 678"></textarea></label>
   <div><button class="p" id="bAnadir">Añadir a la lista</button><button id="bNavidad" hidden>Traer los de Navidad</button></div>
+  <div id="zImpB">
+    <h3>O trae tus contactos de Google</h3>
+    <ol><li>Entra en <a href="https://contacts.google.com" target="_blank" rel="noopener">contacts.google.com</a> y pulsa «Exportar». Elige «CSV de Google» y descarga el archivo.</li>
+      <li>Pulsa aquí abajo «Elegir el archivo de contactos».</li>
+      <li>Marca a quién quieres felicitar, corrige el nombre si hace falta y pulsa «Añadir los marcados».</li></ol>
+    <button id="bCsv">Elegir el archivo de contactos</button><input type="file" id="fCsv" accept=".csv,text/csv,text/comma-separated-values" hidden>
+    <section id="zImp" hidden>
+      <input type="search" id="iBusca" placeholder="Buscar por nombre o número" aria-label="Buscar contactos">
+      <div><button id="iTodos">Marcar los que se ven</button><button id="iNinguno">Desmarcar todos</button></div>
+      <ul id="iLista"></ul>
+      <button class="p" id="iAnadir">Añadir los marcados</button>
+    </section>
+    <p class="nota" id="iAviso" role="status"></p>
+    <p class="nota">El archivo no sale de tu móvil u ordenador: no se sube a ningún sitio.</p>
+  </div>
   <label>Texto que acompaña al enlace <textarea id="nTexto" rows="4"></textarea></label>
   <p class="nota">{nombre} y {enlace} se rellenan solos en cada envío.</p>
   <section id="zLista" hidden><h3 id="nCuenta"></h3><ul id="lista"></ul>
@@ -519,18 +543,50 @@ if(location.hash==='#crear'){
  const guarda=()=>{try{localStorage.setItem('reyes-envios',JSON.stringify(D))}catch(e){}};
  const url=p=>base+'#'+cod(p.n)+(p.t?'~'+p.t:''),texto=p=>{const e=url(p),m=D.x.split('{nombre}').join(p.n);return m.includes('{enlace}')?m.split('{enlace}').join(e):m+'\n'+e};
  const avisa=t=>{$('aviso').textContent=t};
+ const tonoSel=()=>{const e=document.getElementById('nTono');return e?e.value:''},clave=p=>p.tel?'#'+p.tel+'~'+p.t:p.n.toLowerCase()+'~'+p.t;
+ // ---- contactos de Google ----
+ const telefono=v=>{let d=String(v).replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('+'))d=d.slice(1).replace(/\D/g,'');else{d=d.replace(/\D/g,'');if(d.length===9&&/^[6-9]/.test(d))d='34'+d}return d.length>=10&&d.length<=15?d:''};
+ const csv=t=>{const F=[];let f=[],c='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){f.push(c);c=''}else if(x==='\n'||x==='\r'){if(x==='\r'&&t[i+1]==='\n')i++;f.push(c);F.push(f);f=[];c=''}else c+=x}if(c||f.length){f.push(c);F.push(f)}return F.filter(f=>f.some(x=>x.trim()))};
+ const may=w=>w===w.toUpperCase()||w===w.toLowerCase()?w.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()):w;
+ const pila=(dado,todo)=>{let n=String(dado||'').trim();if(!n){n=String(todo||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/ [-–|·] /)[0].replace(/[^\p{L}\p{M}' .-]/gu,' ').trim();if(/,/.test(todo||''))n=String(todo).split(',').pop().trim();n=n.split(/\s+/)[0]||''}return may(n.replace(/[<>~]/g,'').replace(/\s+/g,' ').trim()).slice(0,28)};
+ let C=[];
+ const leeContactos=t=>{const F=csv(t);if(!F.length)return null;const h=F[0].map(x=>x.trim().toLowerCase());const col=re=>h.findIndex(x=>re.test(x));
+  const cD=col(/^(first name|given name|nombre)$/),cT=col(/^(name|file as|nombre completo|guardar como)$/),cA=col(/^(last name|family name|apellidos?)$/),cO=col(/^(organization name|organization 1 - name|empresa|organización)/),cN=col(/^(nickname|apodo|alias)$/);
+  const tv=[];h.forEach((x,i)=>{const m=x.match(/^(?:phone|teléfono|telefono) ?(\d+) - (value|valor)$/);if(m)tv.push([i,h.findIndex(y=>new RegExp('^(?:phone|teléfono|telefono) ?'+m[1]+' - (label|type|etiqueta|tipo)$').test(y))])});
+  if(!tv.length)return null;const vistos=new Set(),out=[];
+  for(const f of F.slice(1)){let mejor='',otro='';for(const[i,j]of tv){const et=(f[j]||'').toLowerCase();for(const v of String(f[i]||'').split(':::')){const n=telefono(v);if(!n)continue;if(/mobile|móvil|movil|cell/.test(et)||/^34[67]/.test(n)){if(!mejor)mejor=n}else if(!otro)otro=n}}
+   const tel=mejor||otro;if(!tel||vistos.has(tel))continue;vistos.add(tel);
+   const todo=((cT>=0?String(f[cT]||''):'').trim()||[cD>=0?f[cD]:'',cA>=0?f[cA]:''].join(' ')).trim();const n=pila(cD>=0?f[cD]:'',todo);const ver=(todo.trim()||(cO>=0?f[cO]:'')||'Sin nombre').replace(/\s+/g,' ').trim(),ap=cN>=0?String(f[cN]||'').trim():'';
+   out.push({n,ver:ap?ver+' ('+ap+')':ver,tel,m:false})}
+  return out.sort((a,b)=>a.ver.localeCompare(b.ver,'es'))};
+ const yaEnLista=c=>D.l.some(p=>p.tel===c.tel);
+ const pintaI=()=>{const b=$('iBusca').value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,''),vis=C.filter(c=>!b||(c.ver+' '+c.n+' '+c.tel).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').includes(b.replace(/\s/g,''))||(c.ver+' '+c.n).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').includes(b));
+  $('iLista').replaceChildren(...vis.slice(0,400).map(c=>{const li=document.createElement('li');const y=yaEnLista(c);if(y)li.className='ya';const k=document.createElement('input');k.type='checkbox';k.checked=c.m;k.disabled=y;k.setAttribute('aria-label','Marcar a '+c.ver);k.onchange=()=>{c.m=k.checked;cuentaI()};
+   const n=document.createElement('input');n.type='text';n.value=c.n;n.maxLength=28;n.setAttribute('aria-label','Nombre que verá '+c.ver);n.oninput=()=>{c.n=n.value};const d=document.createElement('small');d.textContent=y?'ya en la lista':c.ver===c.n?'+'+c.tel:c.ver;d.title='+'+c.tel;li.append(k,n,d);return li}));
+  $('iLista').dataset.vis=JSON.stringify(vis.length);cuentaI(vis.length)};
+ const cuentaI=v=>{const m=C.filter(c=>c.m).length;$('iAnadir').textContent=m?`Añadir los marcados (${m})`:'Añadir los marcados';if(v!=null&&v>400)$('iAviso').textContent=`Se ven 400 de ${v}. Busca un nombre para encontrar al resto.`};
+ $('bCsv').onclick=()=>$('fCsv').click();
+ $('fCsv').onchange=()=>{const a=$('fCsv').files[0];if(!a)return;a.text().then(t=>{const r=leeContactos(t);$('fCsv').value='';
+  if(r===null){$('iAviso').textContent='Ese archivo no parece de Google Contactos. Expórtalo como «CSV de Google» y vuelve a probar.';return}
+  if(!r.length){$('iAviso').textContent='No he encontrado ningún contacto con número de teléfono en el archivo.';return}
+  C=r;$('zImp').hidden=false;$('iBusca').value='';$('iAviso').textContent=`${r.length} contactos con teléfono. Marca a quién quieres felicitar.`;pintaI();$('iBusca').focus()}).catch(()=>{$('iAviso').textContent='No he podido leer el archivo. Prueba a descargarlo otra vez.'})};
+ $('iBusca').oninput=pintaI;
+ $('iTodos').onclick=()=>{const b=$('iBusca').value.trim();const vis=[...$('iLista').querySelectorAll('input[type=checkbox]:not(:disabled)')];vis.forEach(k=>{k.checked=true;k.onchange()});if(!vis.length)$('iAviso').textContent='No hay ninguno que marcar.'};
+ $('iNinguno').onclick=()=>{C.forEach(c=>c.m=false);pintaI()};
+ $('iAnadir').onclick=()=>{const t=tonoSel(),ya=new Set(D.l.map(clave));let s=0,r=0,v=0;for(const c of C.filter(c=>c.m)){const n=c.n.replace(/[<>~]/g,'').replace(/\s+/g,' ').trim();if(!n){v++;continue}const p={n,t,tel:c.tel};if(ya.has(clave(p))||yaEnLista(c)){r++;c.m=false;continue}ya.add(clave(p));D.l.push(p);c.m=false;s++}
+  guarda();pintaL();pintaI();$('iAviso').textContent=(s?`Añadidos a la lista: ${s}.`:'Marca al menos un contacto.')+(r?` Ya estaban: ${r}.`:'')+(v?` ${v} sin nombre: escríbeselo.`:'');if(s)$('zLista').scrollIntoView({behavior:'smooth',block:'start'})};
  const copia=(t,ok)=>navigator.clipboard.writeText(t).then(()=>avisa(ok),()=>avisa('El navegador no ha dejado copiar. Ábrela en Chrome o Safari e inténtalo de nuevo.'));
  const pintaL=()=>{$('zLista').hidden=!D.l.length;const h=D.l.filter(p=>p.ok).length;$('nCuenta').textContent=`${D.l.length} ${D.l.length===1?'persona':'personas'} · ${h} ${h===1?'abierta':'abiertas'} en WhatsApp`;
-  $('lista').replaceChildren(...D.l.map((p,i)=>{const li=document.createElement('li');li.className=p.ok?'ok':'';const b=document.createElement('div'),n=document.createElement('strong'),s=document.createElement('small');n.textContent=p.n;s.textContent=p.ok?'Ya abierta en WhatsApp':'Pendiente';b.append(n,s);
-   const w=document.createElement('a');w.textContent='WhatsApp';w.target='_blank';w.rel='noopener';w.href='https://wa.me/?text='+encodeURIComponent(texto(p));w.onclick=()=>{p.ok=1;guarda();setTimeout(pintaL,300)};
+  $('lista').replaceChildren(...D.l.map((p,i)=>{const li=document.createElement('li');li.className=p.ok?'ok':'';const b=document.createElement('div'),n=document.createElement('strong'),s=document.createElement('small');n.textContent=p.n;s.textContent=(p.ok?'Ya abierta en WhatsApp':'Pendiente')+(p.tel?' · +'+p.tel:' · sin número');b.append(n,s);
+   const w=document.createElement('a');w.textContent='WhatsApp';w.target='_blank';w.rel='noopener';w.href='https://wa.me/'+(p.tel||'')+'?text='+encodeURIComponent(texto(p));w.onclick=()=>{p.ok=1;guarda();setTimeout(pintaL,300)};
    const c=document.createElement('button');c.textContent='Copiar';c.setAttribute('aria-label','Copiar el mensaje de '+p.n);c.onclick=()=>copia(texto(p),'Copiado el mensaje de '+p.n+'.');
-   const q=document.createElement('button');q.textContent='×';q.className='q';q.setAttribute('aria-label','Quitar a '+p.n);q.onclick=()=>{D.l.splice(i,1);guarda();pintaL()};li.append(b,w,c,q);return li}))};
+   const q=document.createElement('button');q.textContent='×';q.className='q';q.setAttribute('aria-label','Quitar a '+p.n);q.onclick=()=>{D.l.splice(i,1);guarda();pintaL()};w.setAttribute('aria-label','Abrir WhatsApp para '+p.n);li.append(b,w,c,q);return li}))};
  $('nTexto').value=D.x;$('nTexto').oninput=()=>{D.x=$('nTexto').value;guarda();pintaL()};
- $('bAnadir').onclick=()=>{const t='',ya=new Set(D.l.map(p=>p.n.toLowerCase()+'~'+p.t));let s=0,r=0,lar=[];
-  for(let n of $('nLista').value.split(/[\n;\t]+/)){n=n.replace(/[<>~]/g,'').replace(/\s+/g,' ').trim();if(!n)continue;if(n.length>28){lar.push(n);continue}const k=n.toLowerCase()+'~'+t;if(ya.has(k)){r++;continue}ya.add(k);D.l.push({n,t});s++}
+ $('bAnadir').onclick=()=>{const t='',ya=new Set(D.l.map(clave));let s=0,r=0,lar=[];
+  for(let n of $('nLista').value.split(/[\n;]+/)){let tel='';const m=n.match(/(\+?[\d][\d .\-()]{7,}\d)\s*$/);if(m){tel=telefono(m[1]);if(tel)n=n.slice(0,m.index)}n=n.replace(/[<>~\t]/g,' ').replace(/\s+/g,' ').trim();if(!n)continue;if(n.length>28){lar.push(n+(tel?' '+tel:''));continue}const p={n,t,tel};if(ya.has(clave(p))){r++;continue}ya.add(clave(p));D.l.push(p);s++}
   $('nLista').value=lar.join('\n');guarda();pintaL();avisa((s||r||lar.length?`Añadidas: ${s}.`:'Escribe al menos un nombre.')+(r?` Repetidas: ${r}.`:'')+(lar.length?` ${lar.length===1?'Hay un nombre':'Hay '+lar.length+' nombres'} de más de 28 letras: acórtalo arriba.`:''))};
- $('bTabla').onclick=()=>{const c=s=>'"'+s.replace(/"/g,'""')+'"';copia(['Nombre\tEnlace\tTexto',...D.l.map(p=>[p.n,url(p),c(texto(p))].join('\t'))].join('\n'),'Copiado. Pégalo en una hoja de Excel o de Google Sheets.')};
- try{const g=JSON.parse(localStorage.getItem('gorra-envios'));if(g&&g.l&&g.l.length){$('bNavidad').hidden=false;$('bNavidad').onclick=()=>{$('nLista').value=[...new Set(g.l.map(p=>p.n))].join('\n');avisa(g.l.length+' nombres listos arriba. Revísalos y pulsa «Añadir a la lista».')}}}catch(e){}
+ $('bTabla').onclick=()=>{const c=s=>'"'+s.replace(/"/g,'""')+'"';copia(['Nombre\tEnlace\tTexto\tTeléfono',...D.l.map(p=>[p.n,url(p),c(texto(p)),p.tel?'+'+p.tel:''].join('\t'))].join('\n'),'Copiado. Pégalo en una hoja de Excel o de Google Sheets.')};
+ try{const g=JSON.parse(localStorage.getItem('gorra-envios'));if(g&&g.l&&g.l.length){$('bNavidad').hidden=false;$('bNavidad').onclick=()=>{const ya=new Set(D.l.map(clave));let n=0,sin=[];for(const p of g.l){const q={n:p.n,t:'',tel:p.tel||''};if(!q.tel){if(!sin.includes(p.n))sin.push(p.n);continue}if(ya.has(clave(q)))continue;ya.add(clave(q));D.l.push(q);n++}guarda();pintaL();$('nLista').value=sin.filter(x=>!D.l.some(p=>p.n.toLowerCase()===x.toLowerCase())).join('\n');avisa((n?'Añadidos con su número: '+n+'. ':'')+($('nLista').value?'Los que no tenían número están arriba: revísalos y pulsa «Añadir a la lista».':''))}}}catch(e){}
  let seg=0;$('bVaciar').onclick=()=>{if(!seg){seg=1;$('bVaciar').textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{seg=0;$('bVaciar').textContent='Vaciar la lista'},3500);return}D.l=[];guarda();pintaL();avisa('Lista vacía.')};
  $('bCerrar').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{location.hash=''});
  pintaL();$('dlg').showModal();

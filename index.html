@@ -539,7 +539,7 @@ if(location.hash==='#crear'){
  const propio=/^https?:$/.test(location.protocol)&&!/claude|anthropic/.test(location.hostname),base=propio?location.origin+location.pathname:URL_PUBLICA;
  const cod=s=>encodeURIComponent(s).replace(/[~()'*!]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
  let D={l:[],x:'¡Hola, {nombre}! Ya vienen los Reyes, y han dejado un paquete para ti. Ábrela con sonido:\n{enlace}'};
- try{const g=JSON.parse(localStorage.getItem('reyes-envios'));if(g&&Array.isArray(g.l))D=g}catch(e){}
+ try{const g=JSON.parse(localStorage.getItem('reyes-envios'));if(g&&Array.isArray(g.l))D=g}catch(e){} if(typeof D.x!=='string'||D.x==='¡Hola, {nombre}! Este año paso la gorra… pero al revés. Ábrela con sonido:\n{enlace}')D.x='¡Hola, {nombre}! Ya vienen los Reyes, y han dejado un paquete para ti. Ábrela con sonido:\n{enlace}';
  const guarda=()=>{try{localStorage.setItem('reyes-envios',JSON.stringify(D))}catch(e){}};
  const url=p=>base+'#'+cod(p.n)+(p.t?'~'+p.t:''),texto=p=>{const e=url(p),m=D.x.split('{nombre}').join(p.n);return m.includes('{enlace}')?m.split('{enlace}').join(e):m+'\n'+e};
  const avisa=t=>{$('aviso').textContent=t};
@@ -548,7 +548,11 @@ if(location.hash==='#crear'){
  const telefono=v=>{let d=String(v).replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('+'))d=d.slice(1).replace(/\D/g,'');else{d=d.replace(/\D/g,'');if(d.length===9&&/^[6-9]/.test(d))d='34'+d}return d.length>=10&&d.length<=15?d:''};
  const csv=t=>{const F=[];let f=[],c='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){f.push(c);c=''}else if(x==='\n'||x==='\r'){if(x==='\r'&&t[i+1]==='\n')i++;f.push(c);F.push(f);f=[];c=''}else c+=x}if(c||f.length){f.push(c);F.push(f)}return F.filter(f=>f.some(x=>x.trim()))};
  const may=w=>w===w.toUpperCase()||w===w.toLowerCase()?w.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()):w;
- const pila=(dado,todo)=>{let n=String(dado||'').trim();if(!n){n=String(todo||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/ [-–|·] /)[0].replace(/[^\p{L}\p{M}' .-]/gu,' ').trim();if(/,/.test(todo||''))n=String(todo).split(',').pop().trim();n=n.split(/\s+/)[0]||''}return may(n.replace(/[<>~]/g,'').replace(/\s+/g,' ').trim()).slice(0,28)};
+ const COMP=/^(jos[eé]|juan|mar[ií]a|mari|m[ªa]\.?|ana|luis|miguel|jes[uú]s|francisco|pedro|antonio|manuel|rosa|juan|jos[eé]p|joan|maria|pau|mar)$/i,SEG=/^(luis|carlos|manuel|antonio|jos[eé]|mar[ií]a|carmen|pilar|isabel|[áa]ngel|ignacio|miguel|ram[oó]n|pablo|francisco|javier|vicente|teresa|dolores|bel[eé]n|elena|jes[uú]s|luisa|rosa|mar|jose|josep|joan|lu[ií]s|alberto|andr[eé]s|enrique|fernando|felipe|ram[oó]n|vicent|mart[ií]n|rafael|eugenia|victoria|eulalia|amparo|nieves|[aá]ngeles|jos[eé]fa|cristina|jes[uú]s|ra[uú]l|david|mariano|jordi)$/i;
+ const ETQ=/^(m[oó]vil|movil|m[oó]b|tel[eé]?f?\.?|tlf\.?|tfno\.?|casa|fijo|trabajo|work|mobile|cell|oficina|despacho|personal|nuevo|nueva|viejo|antiguo|whatsapp|wasap|uji|móvil\.?|2|ii)$/i;
+ const limpiaPila=n=>{let w=String(n).replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[^\p{L}\p{M}' .\-ªº]/gu,' ').split(/\s+/).filter(x=>x&&!ETQ.test(x));if(!w.length)return'';
+  if(w.length>1&&COMP.test(w[0])&&(SEG.test(w[1])||(/^(del?|de la)$/i.test(w[1])&&w[2])))return/^del?$/i.test(w[1])?w.slice(0,w[1].toLowerCase()==='de'&&/^(la|los)$/i.test(w[2]||'')?4:3).join(' '):w.slice(0,2).join(' ');return w[0]};
+ const pila=(dado,todo)=>{let n=limpiaPila(dado);if(!n){n=String(todo||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/ [-–|·] /)[0].replace(/[^\p{L}\p{M}' .-]/gu,' ').trim();if(/,/.test(todo||''))n=String(todo).split(',').pop().trim();n=n.split(/\s+/)[0]||''}return may(n.replace(/[<>~]/g,'').replace(/\s+/g,' ').trim()).slice(0,28)};
  let C=[];
  const leeContactos=t=>{const F=csv(t);if(!F.length)return null;const h=F[0].map(x=>x.trim().toLowerCase());const col=re=>h.findIndex(x=>re.test(x));
   const cD=col(/^(first name|given name|nombre)$/),cT=col(/^(name|file as|nombre completo|guardar como)$/),cA=col(/^(last name|family name|apellidos?)$/),cO=col(/^(organization name|organization 1 - name|empresa|organización)/),cN=col(/^(nickname|apodo|alias)$/);
@@ -578,7 +582,7 @@ if(location.hash==='#crear'){
  const copia=(t,ok)=>navigator.clipboard.writeText(t).then(()=>avisa(ok),()=>avisa('El navegador no ha dejado copiar. Ábrela en Chrome o Safari e inténtalo de nuevo.'));
  const pintaL=()=>{$('zLista').hidden=!D.l.length;const h=D.l.filter(p=>p.ok).length;$('nCuenta').textContent=`${D.l.length} ${D.l.length===1?'persona':'personas'} · ${h} ${h===1?'abierta':'abiertas'} en WhatsApp`;
   $('lista').replaceChildren(...D.l.map((p,i)=>{const li=document.createElement('li');li.className=p.ok?'ok':'';const b=document.createElement('div'),n=document.createElement('strong'),s=document.createElement('small');n.textContent=p.n;s.textContent=(p.ok?'Ya abierta en WhatsApp':'Pendiente')+(p.tel?' · +'+p.tel:' · sin número');b.append(n,s);
-   const w=document.createElement('a');w.textContent='WhatsApp';w.target='_blank';w.rel='noopener';w.href='https://wa.me/'+(p.tel||'')+'?text='+encodeURIComponent(texto(p));w.onclick=()=>{p.ok=1;guarda();setTimeout(pintaL,300)};
+   const w=document.createElement('a');w.textContent='WhatsApp';w.target='_blank';w.rel='noopener';w.href='https://api.whatsapp.com/send?'+(p.tel?'phone='+p.tel+'&':'')+'text='+encodeURIComponent(texto(p));w.onclick=()=>{p.ok=1;guarda();setTimeout(pintaL,300)};
    const c=document.createElement('button');c.textContent='Copiar';c.setAttribute('aria-label','Copiar el mensaje de '+p.n);c.onclick=()=>copia(texto(p),'Copiado el mensaje de '+p.n+'.');
    const q=document.createElement('button');q.textContent='×';q.className='q';q.setAttribute('aria-label','Quitar a '+p.n);q.onclick=()=>{D.l.splice(i,1);guarda();pintaL()};w.setAttribute('aria-label','Abrir WhatsApp para '+p.n);li.append(b,w,c,q);return li}))};
  $('nTexto').value=D.x;$('nTexto').oninput=()=>{D.x=$('nTexto').value;guarda();pintaL()};
